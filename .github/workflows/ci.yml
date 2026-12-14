@@ -87,6 +87,11 @@ jobs:
           echo "raiz=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" | tee smoke.txt
           echo "sign-in=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/sign-in)" | tee -a smoke.txt
           echo "manifest=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/manifest.json)" | tee -a smoke.txt
+          for f in sw.js offline.html icon-192.png icon-512.png icon-maskable-512.png; do
+            echo "$f=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' http://localhost:3000/$f)" | tee -a smoke.txt
+          done
+          echo "manifest-name=$(curl -s http://localhost:3000/manifest.json | grep -o '"name": *"[^"]*"' | head -1)" | tee -a smoke.txt
+          echo "root-enlaza-manifest=$(curl -s http://localhost:3000/ | grep -c 'rel=\"manifest\"')" | tee -a smoke.txt
       - name: Captura en tamaño de teléfono
         if: always()
         run: |
@@ -95,7 +100,7 @@ jobs:
       - name: Mostrar resultados en el registro
         if: always()
         run: |
-          echo "=== SERVER-LOG"; tail -n 40 server.log || true; echo "=== FIN-SERVER-LOG"
+          echo "=== SMOKE"; cat smoke.txt; echo "=== FIN-SMOKE"; echo "=== SERVER-LOG"; tail -n 40 server.log || true; echo "=== FIN-SERVER-LOG"
           if [ -f shot-home.png ]; then
             convert shot-home.png -quality 55 shot-home.jpg 2>/dev/null || cp shot-home.png shot-home.jpg
             echo "=== SHOT-B64"; base64 -w0 shot-home.jpg; echo; echo "=== FIN-SHOT-B64"
