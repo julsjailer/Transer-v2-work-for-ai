@@ -162,6 +162,17 @@ jobs:
           echo "=== CF"; ls -la .output 2>/dev/null | head; ls .output/server 2>/dev/null | head; find .output -name 'wrangler*' 2>/dev/null | head
           du -sh .output .output/server 2>/dev/null
           echo "=== FIN-CF"
+      - name: Diagnóstico del bundle de Workers
+        if: always()
+        run: |
+          echo "=== DIAG"
+          echo "gzip-total-bytes=$(tar czf - -C .output/server . | wc -c)"
+          echo "gzip-index+libs-bytes=$(tar czf - -C .output/server index.mjs _libs _chunks 2>/dev/null | wc -c)"
+          echo "--- quien importa request-pool-context:"
+          grep -rln "request-pool-context" .output/server | head -5
+          grep -rhn "request-pool-context" .output/server | cut -c1-220 | head -5
+          echo "--- node_modules empaquetado:"; ls .output/server/node_modules 2>/dev/null | head
+          echo "=== FIN-DIAG"
       - name: Ejecutar en el runtime de Workers (local, sin desplegar)
         if: always() && env.DATABASE_URL != ''
         run: |
