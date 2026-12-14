@@ -92,6 +92,14 @@ jobs:
         run: |
           npx -y playwright@1.49.1 install --with-deps chromium
           npx -y playwright@1.49.1 screenshot --viewport-size=390,844 --wait-for-timeout=6000 http://localhost:3000/ shot-home.png || true
+      - name: Mostrar resultados en el registro
+        if: always()
+        run: |
+          echo "=== SERVER-LOG"; tail -n 40 server.log || true; echo "=== FIN-SERVER-LOG"
+          if [ -f shot-home.png ]; then
+            convert shot-home.png -quality 55 shot-home.jpg 2>/dev/null || cp shot-home.png shot-home.jpg
+            echo "=== SHOT-B64"; base64 -w0 shot-home.jpg; echo; echo "=== FIN-SHOT-B64"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
