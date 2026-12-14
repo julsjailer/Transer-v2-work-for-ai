@@ -139,3 +139,25 @@ jobs:
             e2e-login.json
           if-no-files-found: warn
           retention-days: 7
+
+  cloudflare-build:
+    name: Build para Cloudflare (solo comprobación)
+    runs-on: ubuntu-latest
+    env:
+      NITRO_PRESET: cloudflare_module
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build con preset de Cloudflare
+        run: pnpm build 2>&1 | tee cf-build.log
+      - name: Resumen de la salida
+        if: always()
+        run: |
+          echo "=== CF"; ls -la .output 2>/dev/null | head; ls .output/server 2>/dev/null | head; find .output -name 'wrangler*' 2>/dev/null | head
+          du -sh .output .output/server 2>/dev/null
+          echo "=== FIN-CF"
