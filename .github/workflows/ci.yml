@@ -66,6 +66,10 @@ jobs:
   smoke:
     name: Arranque y captura
     runs-on: ubuntu-latest
+    env:
+      # Base de prueba (rama test de Neon). Vacío en forks y PRs sin acceso a secretos.
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BETTER_AUTH_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -75,8 +79,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Aplicar migraciones a la base de prueba
+        if: env.DATABASE_URL != ''
+        run: pnpm migrate:production
       - name: Arrancar el servidor compilado
         run: |
+          export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
           PORT=3000 node .output/server/index.mjs > server.log 2>&1 &
           for i in $(seq 1 40); do
             code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ || true)
@@ -97,6 +105,7 @@ jobs:
         run: |
           npx -y playwright@1.49.1 install --with-deps chromium
           npx -y playwright@1.49.1 screenshot --viewport-size=390,844 --wait-for-timeout=6000 http://localhost:3000/ shot-home.png || true
+          npx -y playwright@1.49.1 screenshot --viewport-size=390,844 --wait-for-timeout=6000 http://localhost:3000/sign-in shot-signin.png || true
       - name: Mostrar resultados en el registro
         if: always()
         run: |
@@ -105,6 +114,10 @@ jobs:
             convert shot-home.png -quality 55 shot-home.jpg 2>/dev/null || cp shot-home.png shot-home.jpg
             echo "=== SHOT-B64"; base64 -w0 shot-home.jpg; echo; echo "=== FIN-SHOT-B64"
           fi
+          if [ -f shot-signin.png ]; then
+            echo "=== SIGNIN-B64"; base64 -w0 shot-signin.png; echo; echo "=== FIN-SIGNIN-B64"
+          fi
+          echo "db-configurada=$([ -n "$DATABASE_URL" ] && echo si || echo no)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -113,5 +126,6 @@ jobs:
             smoke.txt
             server.log
             shot-home.png
+            shot-signin.png
           if-no-files-found: warn
           retention-days: 7
