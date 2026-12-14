@@ -172,6 +172,9 @@ jobs:
           grep -rln "request-pool-context" .output/server | head -5
           grep -rhn "request-pool-context" .output/server | cut -c1-220 | head -5
           echo "--- node_modules empaquetado:"; ls .output/server/node_modules 2>/dev/null | head
+          echo "--- contexto del import:"; grep -o ".\{160\}request-pool-context.\{120\}" .output/server/worker.mjs | head -3
+          echo "--- archivo en el paquete:"; ls node_modules/@agent-native/core/dist/db 2>/dev/null | grep -i "request-pool" ; grep -n "request-pool-context" node_modules/@agent-native/core/package.json | head -3
+          echo "--- worker.mjs tamaño:"; wc -c .output/server/worker.mjs
           echo "=== FIN-DIAG"
       - name: Ejecutar en el runtime de Workers (local, sin desplegar)
         if: always() && env.DATABASE_URL != ''
