@@ -1,0 +1,13 @@
+// Configuración de Cloudflare Workers para Transer (en prueba, sin desplegar).
+// Se compila con NITRO_PRESET=cloudflare_module y wrangler empaqueta el worker
+// generado, porque el que produce Nitro importa @agent-native/core sin empaquetarlo.
+// Los secretos (DATABASE_URL, BETTER_AUTH_SECRET) NO van aquí: se cargan con
+// `wrangler secret put` o en el panel de Cloudflare.
+{
+  "name": "transer",
+  "main": ".output/server/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "nodejs_als"],
+  "assets": { "binding": "ASSETS", "directory": ".output/public" },
+  "triggers": { "crons": ["* * * * *"] }
+}
