@@ -1,0 +1,21 @@
+# Despliegue de pruebas (staging) de Transer en Render, servidor Node compilado.
+# Usa la rama de trabajo y la base de prueba de Neon. No es producción.
+# Secretos: DATABASE_URL se carga en el panel de Render (sync: false); no va en Git.
+services:
+  - type: web
+    name: transer-staging
+    runtime: node
+    plan: free
+    region: ohio # misma región que la base de Neon (aws-us-east-2)
+    branch: claude/fase-2-ci
+    autoDeploy: false
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build && pnpm migrate:production
+    startCommand: APP_URL=$RENDER_EXTERNAL_URL BETTER_AUTH_URL=$RENDER_EXTERNAL_URL node .output/server/index.mjs
+    healthCheckPath: /manifest.json
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DATABASE_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true

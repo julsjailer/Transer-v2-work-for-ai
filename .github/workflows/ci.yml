@@ -112,6 +112,11 @@ jobs:
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null
           cd "$GITHUB_WORKSPACE"
           node .github/scripts/e2e-login.mjs || true
+      - name: Memoria del servidor Node
+        if: always()
+        run: |
+          pid=$(pgrep -f ".output/server/index.mjs" | head -1)
+          echo "=== MEM"; [ -n "$pid" ] && echo "rss_mb=$(( $(ps -o rss= -p $pid) / 1024 ))" ; echo "=== FIN-MEM"
       - name: Mostrar resultados en el registro
         if: always()
         run: |
