@@ -58,6 +58,47 @@ jobs:
         if: always()
         with:
           name: build-output
-          path: dist
-          if-no-files-found: ignore
+          path: .output
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  smoke:
+    name: Arranque y captura
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Arrancar el servidor compilado
+        run: |
+          PORT=3000 node .output/server/index.mjs > server.log 2>&1 &
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ || true)
+            echo "intento $i: HTTP $code"
+            [ "$code" != "000" ] && break
+            sleep 2
+          done
+          echo "raiz=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" | tee smoke.txt
+          echo "sign-in=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/sign-in)" | tee -a smoke.txt
+          echo "manifest=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/manifest.json)" | tee -a smoke.txt
+      - name: Captura en tamaño de teléfono
+        if: always()
+        run: |
+          npx -y playwright@1.49.1 install --with-deps chromium
+          npx -y playwright@1.49.1 screenshot --viewport-size=390,844 --wait-for-timeout=6000 http://localhost:3000/ shot-home.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: |
+            smoke.txt
+            server.log
+            shot-home.png
+          if-no-files-found: warn
           retention-days: 7
