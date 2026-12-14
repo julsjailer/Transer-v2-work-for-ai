@@ -106,6 +106,12 @@ jobs:
           npx -y playwright@1.49.1 install --with-deps chromium
           npx -y playwright@1.49.1 screenshot --viewport-size=390,844 --wait-for-timeout=6000 http://localhost:3000/ shot-home.png || true
           npx -y playwright@1.49.1 screenshot --viewport-size=390,844 --wait-for-timeout=6000 http://localhost:3000/sign-in shot-signin.png || true
+      - name: Prueba de entrada (crear cuenta y captura)
+        if: always() && env.DATABASE_URL != ''
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null
+          cd "$GITHUB_WORKSPACE"
+          node .github/scripts/e2e-login.mjs || true
       - name: Mostrar resultados en el registro
         if: always()
         run: |
@@ -117,6 +123,8 @@ jobs:
           if [ -f shot-signin.png ]; then
             echo "=== SIGNIN-B64"; base64 -w0 shot-signin.png; echo; echo "=== FIN-SIGNIN-B64"
           fi
+          if [ -f e2e-login.json ]; then echo "=== E2E"; cat e2e-login.json; echo "=== FIN-E2E"; fi
+          if [ -f shot-after-login.png ]; then echo "=== LOGIN-B64"; base64 -w0 shot-after-login.png; echo; echo "=== FIN-LOGIN-B64"; fi
           echo "db-configurada=$([ -n "$DATABASE_URL" ] && echo si || echo no)"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -127,5 +135,7 @@ jobs:
             server.log
             shot-home.png
             shot-signin.png
+            shot-after-login.png
+            e2e-login.json
           if-no-files-found: warn
           retention-days: 7
