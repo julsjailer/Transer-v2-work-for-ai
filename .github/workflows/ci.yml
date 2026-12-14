@@ -145,6 +145,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NITRO_PRESET: cloudflare_module
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -161,3 +162,22 @@ jobs:
           echo "=== CF"; ls -la .output 2>/dev/null | head; ls .output/server 2>/dev/null | head; find .output -name 'wrangler*' 2>/dev/null | head
           du -sh .output .output/server 2>/dev/null
           echo "=== FIN-CF"
+      - name: Ejecutar en el runtime de Workers (local, sin desplegar)
+        if: always() && env.DATABASE_URL != ''
+        run: |
+          echo "=== WRANGLER-JSON"; head -c 1500 .output/server/wrangler.json; echo; echo "=== FIN-WRANGLER-JSON"
+          npx -y wrangler@4 dev -c .output/server/wrangler.json --local --port 8787 \
+            --var "DATABASE_URL:$DATABASE_URL" \
+            --var "BETTER_AUTH_SECRET:$(openssl rand -hex 32)" \
+            --var "BETTER_AUTH_URL:http://localhost:8787" > wrangler-dev.log 2>&1 &
+          for i in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8787/ || true)
+            [ "$code" != "000" ] && break
+            sleep 2
+          done
+          echo "=== WORKERS"
+          for r in / /sign-in /manifest.json /sw.js; do
+            echo "$r=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787$r)"
+          done
+          echo "=== FIN-WORKERS"
+          echo "=== WRANGLER-LOG"; tail -n 60 wrangler-dev.log | cut -c1-260; echo "=== FIN-WRANGLER-LOG"
