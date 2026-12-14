@@ -21,12 +21,12 @@ try {
   out.pasos.push("abrio /sign-in");
   const create = page.getByRole("button", { name: /create account/i }).first();
   await create.click().catch(() => {});
-  await page.locator('input[type="email"]').first().fill(email);
-  const pw = page.locator('input[type="password"]');
+  await page.locator('input[type="email"]:visible').first().fill(email);
+  const pw = page.locator('input[type="password"]:visible');
   const n = await pw.count();
   for (let i = 0; i < n; i++) await pw.nth(i).fill(password);
   out.pasos.push(`relleno formulario (${n} campos de contraseña)`);
-  await page.locator('button[type="submit"]').first().click();
+  await page.locator('button[type="submit"]:visible').first().click();
   await page.waitForTimeout(10000);
   out.pasos.push("envio formulario");
   out.url = page.url();
